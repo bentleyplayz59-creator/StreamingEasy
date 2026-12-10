@@ -36,7 +36,7 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra(EXTRA_CONFIGURE_SOUND_ALERTS, false) == true) {
             window.decorView.post { showSoundAlertsUrlSetup() }
         }
-        if (hasRequiredRuntimePermissions() && !SecureStreamKeyStore(this).hasKey()) {
+        if (intent?.getBooleanExtra(EXTRA_CONFIGURE_SOUND_ALERTS, false) != true && hasRequiredRuntimePermissions() && !SecureStreamKeyStore(this).hasKey()) {
             window.decorView.post { showConnectionSetup() }
         }
     }
