@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -48,20 +48,19 @@ jobs:
           set -o pipefail
           gradle --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
 
-      - name: Upload signed release APK
+      - name: Prepare direct APK release asset
         if: success() && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: StreamingEasy-release
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 30
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/release/*.apk release/StreamingEasy-release.apk
 
-      - name: Upload debug APK
-        if: success() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
+      - name: Publish direct APK release
+        if: success() && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
         with:
-          name: StreamingEasy-debug
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: build-${{ github.run_id }}
+          name: Streaming Easy build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: release/StreamingEasy-release.apk
+          fail_on_unmatched_files: true
