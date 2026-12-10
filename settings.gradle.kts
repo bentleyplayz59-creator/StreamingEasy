@@ -7,5 +7,5 @@ dependencyResolutionManagement {
         maven("https://jitpack.io")
     }
 }
-rootProject.name = "Streaming101"
+rootProject.name = "StreamingEasy"
 include(":app")
