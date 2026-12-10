@@ -43,8 +43,7 @@ class SoundAlertsOverlayService : Service() {
     private var breakButton: TextView? = null
     private var pageStatus = "Browser source is disabled"
     private var alertsEnabled = false
-    private var overlayHidden = false
-    private var overlayVisibilityButton: TextView? = null
+    private var controlBubbleHidden = false
 
     override fun onCreate() {
         super.onCreate()
@@ -53,7 +52,6 @@ class SoundAlertsOverlayService : Service() {
         isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         alertsEnabled = getPreferences().getBoolean(PREF_ENABLED, false)
-        overlayHidden = getPreferences().getBoolean(PREF_OVERLAY_HIDDEN, false)
         allowAppAudioCapture()
         addControlBubble()
         if (alertsEnabled) enableBrowserSource()
@@ -88,14 +86,14 @@ class SoundAlertsOverlayService : Service() {
     private fun addControlBubble() {
         if (bubble != null) return
         val view = TextView(this).apply {
-            text = if (overlayHidden) "SHOW" else "SA"
+            text = "SA"
             textSize = 17f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setBackgroundColor(0xEE5426A8.toInt())
             setPadding(dp(15), dp(12), dp(15), dp(12))
             elevation = dp(8).toFloat()
-            contentDescription = if (overlayHidden) "Show the hidden streaming overlay" else "Open Streaming Easy Sound Alerts controls. Drag to move."
+            contentDescription = "Open Streaming Easy Sound Alerts controls. Drag to move."
         }
         bubble = view
         val params = WindowManager.LayoutParams(
@@ -138,7 +136,12 @@ class SoundAlertsOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!dragged) {
-                        if (overlayHidden) setOverlayHidden(false) else showMenu()
+                        if (controlBubbleHidden) {
+                            setControlBubbleHidden(false)
+                            showMenu()
+                        } else {
+                            showMenu()
+                        }
                     }
                     true
                 }
@@ -277,14 +280,14 @@ class SoundAlertsOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             applyAnchor(this, getPreferences().getString(PREF_OVERLAY_POSITION, DEFAULT_OVERLAY_POSITION) ?: DEFAULT_OVERLAY_POSITION)
-            alpha = if (overlayHidden) 0f else 1f
+            alpha = 1f
         }
         alertLayoutParams = params
 
         try {
             windowManager?.addView(webView, params)
             webView.loadUrl(sourceUrl)
-            // Keep the independent restore control above the browser window.
+            // Keep the independent control and its invisible touch target above the browser window.
             bringControlBubbleToFront()
         } catch (error: Exception) {
             pageStatus = "Could not display the Sound Alerts browser source."
@@ -328,28 +331,11 @@ class SoundAlertsOverlayService : Service() {
         }
     }
 
-    private fun setOverlayHidden(hidden: Boolean) {
-        overlayHidden = hidden
-        bubble?.apply {
-            text = if (hidden) "SHOW" else "SA"
-            contentDescription = if (hidden) "Show the hidden streaming overlay" else "Open Streaming Easy Sound Alerts controls. Drag to move."
-        }
-        getPreferences().edit().putBoolean(PREF_OVERLAY_HIDDEN, hidden).apply()
-        alertLayoutParams?.let { params ->
-            params.alpha = if (hidden) 0f else 1f
-            try {
-                alertView?.let { windowManager?.updateViewLayout(it, params) }
-            } catch (error: Exception) {
-                Log.w(TAG, "Could not update Sound Alerts overlay visibility", error)
-            }
-        }
-        pageStatus = if (hidden) {
-            "Overlay hidden from the stream. Sound Alerts remains loaded."
-        } else {
-            "Overlay visible to the stream."
-        }
-        if (hidden) bringControlBubbleToFront()
-        refreshMenu()
+    private fun setControlBubbleHidden(hidden: Boolean) {
+        controlBubbleHidden = hidden
+        // Alpha hides only the SA control's pixels. Keep its WindowManager view attached
+        // and touchable so tapping the invisible hit area restores the control and menu.
+        bubble?.alpha = if (hidden) 0f else 1f
     }
 
     private fun reloadBrowserSource() {
@@ -537,9 +523,6 @@ class SoundAlertsOverlayService : Service() {
             }
         }
         menuButton(panel, "Reload browser source") { reloadBrowserSource() }
-        overlayVisibilityButton = menuButton(panel, if (overlayHidden) "Show overlay to stream" else "Hide overlay from stream") {
-            setOverlayHidden(!overlayHidden)
-        }
         menuButton(panel, "Customize overlay size & position") {
             hideMenu()
             showOverlayEditor()
@@ -598,9 +581,11 @@ class SoundAlertsOverlayService : Service() {
             }
         }
         menuButton(panel, "Hide controls") { hideMenu() }
-        menuButton(panel, "Close overlay · remove from screen") {
-            // Stop the complete overlay service: remove the SA bubble, menu, and browser source.
-            stopSelf()
+        menuButton(panel, "Close overlay") {
+            // Close only the controls and hide the SA button visually. Keep its invisible
+            // touch target attached, and leave the Sound Alerts browser source running.
+            hideMenu()
+            setControlBubbleHidden(true)
         }
 
         val scroll = ScrollView(this).apply {
@@ -675,7 +660,6 @@ class SoundAlertsOverlayService : Service() {
         liveButton?.text = if (StreamState.isStreaming || StreamState.isConnecting) "Stop streaming" else "Go live"
         micButton?.text = if (StreamState.microphoneMuted) "Unmute microphone" else "Mute microphone"
         breakButton?.text = if (StreamState.isBreakScreenActive) "End We’ll Be Right Back screen" else "Show We’ll Be Right Back screen"
-        overlayVisibilityButton?.text = if (overlayHidden) "Show overlay to stream" else "Hide overlay from stream"
     }
 
     private fun hideMenu() {
@@ -690,7 +674,6 @@ class SoundAlertsOverlayService : Service() {
         liveButton = null
         micButton = null
         breakButton = null
-        overlayVisibilityButton = null
     }
 
     private fun overlayType(): Int =
@@ -729,7 +712,6 @@ class SoundAlertsOverlayService : Service() {
         private const val PREF_BROWSER_SOURCE_URL = "browser_source_url"
         private const val PREF_OVERLAY_SIZE = "overlay_size_percent"
         private const val PREF_OVERLAY_POSITION = "overlay_position"
-        private const val PREF_OVERLAY_HIDDEN = "overlay_hidden"
         private const val DEFAULT_OVERLAY_SIZE = 30
         private const val DEFAULT_OVERLAY_POSITION = "top_right"
         private const val SOUND_ALERTS_DASHBOARD = "https://dashboard.soundalerts.com/"
