@@ -88,14 +88,14 @@ class SoundAlertsOverlayService : Service() {
     private fun addControlBubble() {
         if (bubble != null) return
         val view = TextView(this).apply {
-            text = "SA"
+            text = if (overlayHidden) "SHOW" else "SA"
             textSize = 17f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             setBackgroundColor(0xEE5426A8.toInt())
             setPadding(dp(15), dp(12), dp(15), dp(12))
             elevation = dp(8).toFloat()
-            contentDescription = "Open Streaming Easy Sound Alerts controls. Drag to move."
+            contentDescription = if (overlayHidden) "Show the hidden streaming overlay" else "Open Streaming Easy Sound Alerts controls. Drag to move."
         }
         bubble = view
         val params = WindowManager.LayoutParams(
@@ -137,7 +137,9 @@ class SoundAlertsOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragged) showMenu()
+                    if (!dragged) {
+                        if (overlayHidden) setOverlayHidden(false) else showMenu()
+                    }
                     true
                 }
                 else -> true
@@ -282,6 +284,8 @@ class SoundAlertsOverlayService : Service() {
         try {
             windowManager?.addView(webView, params)
             webView.loadUrl(sourceUrl)
+            // Keep the independent restore control above the browser window.
+            bringControlBubbleToFront()
         } catch (error: Exception) {
             pageStatus = "Could not display the Sound Alerts browser source."
             Log.e(TAG, "Could not add Sound Alerts WebView", error)
@@ -312,8 +316,24 @@ class SoundAlertsOverlayService : Service() {
         refreshMenu()
     }
 
+    private fun bringControlBubbleToFront() {
+        val view = bubble ?: return
+        val params = bubbleParams ?: return
+        try {
+            // Re-add the independent control after the WebView so it remains visible and tappable.
+            windowManager?.removeView(view)
+            windowManager?.addView(view, params)
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not raise the overlay restore control", error)
+        }
+    }
+
     private fun setOverlayHidden(hidden: Boolean) {
         overlayHidden = hidden
+        bubble?.apply {
+            text = if (hidden) "SHOW" else "SA"
+            contentDescription = if (hidden) "Show the hidden streaming overlay" else "Open Streaming Easy Sound Alerts controls. Drag to move."
+        }
         getPreferences().edit().putBoolean(PREF_OVERLAY_HIDDEN, hidden).apply()
         alertLayoutParams?.let { params ->
             params.alpha = if (hidden) 0f else 1f
@@ -328,6 +348,7 @@ class SoundAlertsOverlayService : Service() {
         } else {
             "Overlay visible to the stream."
         }
+        if (hidden) bringControlBubbleToFront()
         refreshMenu()
     }
 
