@@ -106,7 +106,7 @@ class MainActivity : Activity() {
             refreshStatus("Capture service stopped.")
         })
         val note = TextView(this).apply {
-            text = "Streaming 101 captures your screen, microphone, and eligible game audio and sends them to Twitch. Game-audio capture depends on the game allowing Android playback capture. Set your own Sound Alerts browser-source URL in settings."
+            text = "Streaming Easy captures your screen, microphone, and eligible game audio and sends them to Twitch. Game-audio capture depends on the game allowing Android playback capture. Set your own Sound Alerts browser-source URL in settings."
             textSize = 12f
             setTextColor(0xFF8494B8.toInt())
             setPadding(0, dp(22), 0, dp(10))
@@ -213,7 +213,7 @@ class MainActivity : Activity() {
             keyInput.hint = "Saved securely · enter a new key to replace it"
         }
         val warning = TextView(this).apply {
-            text = "Never share this key or show it on stream. Stream Bridge stores it encrypted on this device and does not display it in status messages."
+            text = "Never share this key or show it on stream. Streaming Easy stores it encrypted on this device and does not display it in status messages."
             textSize = 12f
             setTextColor(0xFF68758D.toInt())
             setPadding(0, dp(10), 0, 0)
@@ -349,7 +349,7 @@ class MainActivity : Activity() {
     private fun enableSoundAlertsOverlay() {
         if (!Settings.canDrawOverlays(this)) {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            refreshStatus("Allow Stream Bridge to display over other apps, then enable Sound Alerts again.")
+            refreshStatus("Allow Streaming Easy to display over other apps, then enable Sound Alerts again.")
             return
         }
         startService(Intent(this, SoundAlertsOverlayService::class.java).apply {

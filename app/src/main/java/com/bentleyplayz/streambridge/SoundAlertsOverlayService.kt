@@ -95,7 +95,7 @@ class SoundAlertsOverlayService : Service() {
             setBackgroundColor(0xEE5426A8.toInt())
             setPadding(dp(15), dp(12), dp(15), dp(12))
             elevation = dp(8).toFloat()
-            contentDescription = "Open Stream Bridge Sound Alerts controls. Drag to move."
+            contentDescription = "Open Streaming Easy Sound Alerts controls. Drag to move."
         }
         bubble = view
         val params = WindowManager.LayoutParams(
@@ -163,7 +163,7 @@ class SoundAlertsOverlayService : Service() {
         if (sourceUrl.isBlank()) {
             alertsEnabled = false
             getPreferences().edit().putBoolean(PREF_ENABLED, false).apply()
-            pageStatus = "Add your own Sound Alerts browser-source URL in Streaming 101 first."
+            pageStatus = "Add your own Sound Alerts browser-source URL in Streaming Easy first."
             refreshMenu()
             try {
                 startActivity(Intent(this, MainActivity::class.java).apply {

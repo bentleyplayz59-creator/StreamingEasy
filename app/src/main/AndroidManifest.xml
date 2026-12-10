@@ -14,7 +14,7 @@
         android:allowBackup="false"
         android:allowAudioPlaybackCapture="true"
         android:icon="@drawable/ic_stream_bridge"
-        android:label="Streaming 101"
+        android:label="Streaming Easy"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
         <activity
